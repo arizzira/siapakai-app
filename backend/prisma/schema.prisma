@@ -1,0 +1,95 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. Model User
+model User {
+  id          String   @id @default(cuid())
+  name        String?
+  email       String?  @unique
+  image       String?  
+  phone       String?  @unique
+  password    String?
+  isVerified  Boolean  @default(false) 
+  plan        String   @default("FREE") 
+
+  sites       Site[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 2. Model Site (SUDAH DIPERBAIKI)
+model Site {
+  id           String   @id @default(cuid())
+  name         String   
+  subdomain    String   @unique 
+  description  String?
+  customDomain String?  @unique 
+  
+  themeColor   String   @default("#10b981")
+  templateId   String   @default("professional")
+  status       String   @default("ACTIVE") 
+  
+  whatsapp     String?
+  image        String?
+
+  // --- BAGIAN PENTING YANG DITAMBAHKAN ---
+  config       Json?    
+  // Kolom ini wajib ada untuk menyimpan layout (Hero, Stats) dari Template
+  // ----------------------------------------
+
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  pages        Page[]
+  products     Product[]
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// 3. Model Page
+model Page {
+  id        String   @id @default(cuid())
+  title     String   
+  slug      String   
+  content   Json     @default("[]") 
+  
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([siteId, slug])
+  @@index([siteId])
+}
+
+// 4. Model Product
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  price       Int
+  description String?
+  image       String?
+  category    String?
+  isAvailable Boolean  @default(true)
+
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([siteId])
+}
